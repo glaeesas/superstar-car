@@ -6,21 +6,14 @@
 <title>Super Star Car</title>
 <style>
   html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #231F20; overflow: hidden; }
-  #game { width: 100%; height: 100%; }
-  #game canvas { display: block; width: 100%; height: 100%; }
+  #game-container { position: absolute; left: 50%; top: 50%; }
+  #game, #game canvas { display: block; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
-<div id="game"></div>
+<div id="game-container"><div id="game"></div></div>
 <script>
   window.PokiSDK = {
-    init: function () { return Promise.resolve(); },
-    initWithVideoHB: function () { return Promise.resolve(); },
-    commercialBreak: function () { return Promise.resolve(); },
-    rewardedBreak: function () { return Promise.resolve(false); },
-    getLeaderboard: function () { return Promise.resolve([]); },
-    getSharableURL: function () { return Promise.resolve(""); },
-    getURLParam: function () { return ""; },
     customEvent: function () {},
     destroyAd: function () {},
     displayAd: function () {},
@@ -34,13 +27,7 @@
     roundEnd: function () {},
     roundStart: function () {},
     setPlayerAge: function () {},
-    togglePlayerAdvertisingConsent: function () {},
-    sendHighscore: function () {},
-    logError: function () {},
-    setDebug: function () {},
-    muteAd: function () {},
-    disableProgrammatic: function () {},
-    setDebugTouchOverlayController: function () {}
+    togglePlayerAdvertisingConsent: function () {}
   };
   window.pokiReady = false;
   window.pokiBridge = null;
@@ -48,26 +35,42 @@
   window.rewardedBreak = function () {};
   window.initPokiBridge = function (name) {
     window.pokiBridge = name;
+    function send(message, value) {
+      Promise.resolve().then(function () {
+        if (window.unityGame && typeof window.unityGame.SendMessage === "function") {
+          if (value === undefined) window.unityGame.SendMessage(name, message);
+          else window.unityGame.SendMessage(name, message, value);
+        }
+      });
+    }
     function sendReady() {
       if (window.unityGame && typeof window.unityGame.SendMessage === "function") {
         window.pokiReady = true;
-        window.unityGame.SendMessage(name, "ready");
+        send("ready");
       } else {
         setTimeout(sendReady, 50);
       }
     }
     sendReady();
-    window.commercialBreak = function () {
-      if (window.unityGame && typeof window.unityGame.SendMessage === "function") {
-        window.unityGame.SendMessage(name, "commercialBreakCompleted");
-      }
-    };
-    window.rewardedBreak = function () {
-      if (window.unityGame && typeof window.unityGame.SendMessage === "function") {
-        window.unityGame.SendMessage(name, "rewardedBreakCompleted", "false");
-      }
-    };
+    window.commercialBreak = function () { send("commercialBreakCompleted"); };
+    window.rewardedBreak = function () { send("rewardedBreakCompleted", "false"); };
   };
+  function fitGame() {
+    var game = document.getElementById("game-container");
+    var width = window.innerWidth;
+    var height = window.innerHeight;
+    var ratio = width / height;
+    game.style.width = width + "px";
+    game.style.height = height + "px";
+    if (ratio > 16 / 9) game.style.width = (height * 16 / 9) + "px";
+    else if (ratio < 9 / 16) game.style.height = (width / (9 / 16)) + "px";
+    var rect = game.getBoundingClientRect();
+    game.style.marginLeft = (-0.5 * rect.width) + "px";
+    game.style.marginTop = (-0.5 * rect.height) + "px";
+  }
+  window.addEventListener("resize", fitGame);
+  window.addEventListener("orientationchange", fitGame);
+  fitGame();
 </script>
 <script src="UnityLoader.2019.2.js"></script>
 <script>
